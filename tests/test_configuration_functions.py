@@ -416,11 +416,9 @@ class TestConfigurater:
     @pytest.mark.order(1)
     @pytest.mark.parametrize(
         "config",
-        [
-            """\
+        ["""\
 [tool.docformatter]
-"""
-        ],
+"""],
     )
     def test_black_defaults(
         self,
@@ -447,13 +445,11 @@ class TestConfigurater:
     @pytest.mark.order(2)
     @pytest.mark.parametrize(
         "config",
-        [
-            """\
+        ["""\
 [tool.docformatter]
 black = true
 wrap-summaries = 80
-    """
-        ],
+    """],
     )
     def test_black_from_pyproject(
         self,
@@ -485,13 +481,11 @@ wrap-summaries = 80
     @pytest.mark.order(2)
     @pytest.mark.parametrize(
         "config",
-        [
-            """\
+        ["""\
 [docformatter]
 black = True
 wrap-descriptions = 80
-"""
-        ],
+"""],
     )
     def test_black_from_setup_cfg(
         self,
@@ -523,15 +517,13 @@ wrap-descriptions = 80
     @pytest.mark.order(2)
     @pytest.mark.parametrize(
         "config",
-        [
-            """\
+        ["""\
 [tool.docformatter]
 check = true
 diff = true
 recursive = true
 exclude = ["src/", "tests/"]
-"""
-        ],
+"""],
     )
     def test_exclude_from_pyproject_toml(
         self,
@@ -568,15 +560,13 @@ exclude = ["src/", "tests/"]
     @pytest.mark.order(2)
     @pytest.mark.parametrize(
         "config",
-        [
-            """\
+        ["""\
 [docformatter]
 check = true
 diff = true
 recursive = true
 exclude = ["src/", "tests/"]
-"""
-        ],
+"""],
     )
     def test_exclude_from_setup_cfg(
         self,
@@ -635,15 +625,13 @@ exclude = ["src/", "tests/"]
     @pytest.mark.order(0)
     @pytest.mark.parametrize(
         "config",
-        [
-            """\
+        ["""\
 [tool.docformatter]
 check = true
 diff = true
 recursive = true
 non-cap = ["qBittorrent", "iPad", "iOS", "eBay"]
-"""
-        ],
+"""],
     )
     def test_non_cap_from_pyproject_toml(
         self,
@@ -680,15 +668,13 @@ non-cap = ["qBittorrent", "iPad", "iOS", "eBay"]
     @pytest.mark.order(0)
     @pytest.mark.parametrize(
         "config",
-        [
-            """\
+        ["""\
 [docformatter]
 check = true
 diff = true
 recursive = true
 non-cap = ["qBittorrent", "iPad", "iOS", "eBay"]
-"""
-        ],
+"""],
     )
     def test_non_cap_from_setup_cfg(
         self,
@@ -720,6 +706,8 @@ non-cap = ["qBittorrent", "iPad", "iOS", "eBay"]
             "diff": "true",
             "non-cap": '["qBittorrent", "iPad", "iOS", "eBay"]',
         }
+
+
 class TestMissingTomlSupport:
     """Class for testing behaviour when no TOML parser is installed.
 
@@ -768,6 +756,8 @@ class TestMissingTomlSupport:
 
         assert capsys.readouterr().err == ""
         assert uut.args.wrap_summaries == 120
+
+
 DEFAULT_ADORNS = r"[!\"#$%&'()*+,-./:;<=>?@[\]^_`{|}~]{4,}"
 
 
@@ -1194,3 +1184,22 @@ def test_standard_in_with_byte_order_mark_is_formatted():
     )
 
     assert standard_out.getvalue() == '\ufeffdef f():\n    """Hello."""\n'
+
+
+@pytest.mark.unit
+def test_standard_in_is_read_with_its_declared_encoding():
+    """Standard in is decoded and written back with its coding comment."""
+    source = '# -*- coding: latin-1 -*-\ndef f():\n    """   Caf\xe9.   """\n'
+    standard_out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+
+    main._main(
+        argv=["docformatter", "-"],
+        standard_out=standard_out,
+        standard_error=io.StringIO(),
+        standard_in=io.TextIOWrapper(
+            io.BytesIO(source.encode("latin-1")), encoding="utf-8"
+        ),
+    )
+
+    expected = '# -*- coding: latin-1 -*-\ndef f():\n    """Caf\xe9."""\n'
+    assert standard_out.buffer.getvalue() == expected.encode("latin-1")
